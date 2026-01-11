@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار الصرف - المرحلة الأولى (جزء 2)</title>
+    <style>
+        :root { --primary: #2980b9; --secondary: #34495e; --accent: #f1c40f; --success: #27ae60; --danger: #c0392b; --bg: #ecf0f1; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--secondary); margin: 0; padding: 15px; user-select: none; }
+        .container { max-width: 700px; margin: auto; background: white; padding: 25px; border-radius: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: var(--primary); margin-bottom: 10px; font-size: 1.5rem; }
+        .subtitle { text-align: center; color: #7f8c8d; margin-bottom: 25px; font-size: 0.9rem; }
+        .score-board { background: var(--primary); color: white; padding: 15px; border-radius: 10px; text-align: center; font-weight: bold; margin-bottom: 25px; font-size: 1.2rem; }
+        .question-box { margin-bottom: 20px; padding: 20px; border: 1px solid #e0e0e0; border-radius: 10px; background: #fff; transition: transform 0.2s; }
+        .question-text { font-weight: bold; font-size: 1.1rem; margin-bottom: 15px; color: var(--secondary); line-height: 1.6; }
+        .options-grid { display: grid; gap: 10px; }
+        .option-btn { width: 100%; padding: 12px 15px; border: 2px solid #bdc3c7; border-radius: 8px; background: white; cursor: pointer; font-size: 1rem; text-align: right; transition: all 0.2s; color: var(--secondary); }
+        .option-btn:hover { border-color: var(--primary); background: #f7f9fa; }
+        .correct { background-color: var(--success) !important; color: white !important; border-color: var(--success) !important; }
+        .incorrect { background-color: var(--danger) !important; color: white !important; border-color: var(--danger) !important; }
+        .feedback { margin-top: 15px; padding: 10px; background: #f9f9f9; border-right: 4px solid var(--accent); font-size: 0.95rem; color: #555; display: none; border-radius: 4px; }
+        .reset-btn { display: block; width: 100%; padding: 15px; background: var(--secondary); color: white; border: none; border-radius: 8px; font-size: 1.1rem; margin-top: 30px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>اختبار اللغة العربية (الصرف)</h1>
+    <div class="subtitle">الميزان الصرفي، الجموع، الأفعال (صحيح ومعتل)</div>
+    <div class="score-board">النتيجة: <span id="score">0</span> / 25</div>
+    
+    <div id="quiz-container"></div>
+
+    <button class="reset-btn" onclick="location.reload()">إعادة المحاولة 🔄</button>
+</div>
+
+<script>
+    const quizData = [
+        // الميزان الصرفي
+        { q: "1. اختار علماء الصرف مادة (ف ع ل) للميزان لأن:", a: ["سهلة النطق", "معظم أصول الكلمات العربية تتكون من ثلاثة أحرف", "بداية الحروف الهجائية", "تشبه كلمة عمل"], c: 1, f: "لاحظ العلماء أن معظم الجذور ثلاثية فاختاروا (فعل)." },
+        { q: "2. وزن الكلمة الرباعية المجردة مثل (دَحْرَجَ) هو:", a: ["فَعْلَلَ", "فَعَّلَ", "فَاعَلَ", "تَفَعْلَل"], c: 0, f: "الرباعي المجرد يوزن بزيادة لام واحدة في آخره (فعلل)." },
+        { q: "3. وزن كلمة (سَفَرْجَل) الخماسية هو:", a: ["فَعَلْلَل", "فَعَلَّل (بتشديد اللام الأولى)", "مُفَعْلَل", "فُعَالِل"], c: 1, f: "الخماسي المجرد يوزن بزيادة لامين، وتدغم اللامات لتصبح (فَعَلَّل)." },
+        { q: "4. عند وزن كلمة (قُلْ)، يكون الوزن الصحيح:", a: ["فُعْ", "فُلْ", "عِلْ", "قُلْ"], c: 1, f: "أصلها (قَوَلَ) حذفت الواو (عين الكلمة)، فتحذف العين في الميزان لتصبح (فُل)." },
+        { q: "5. وزن كلمة (ازْدَجَرَ) هو:", a: ["افْعَلَلَ", "افْتَعَلَ", "انْفَعَلَ", "اسْتَفْعَل"], c: 1, f: "أصلها (زجر) والتاء قلبت دالاً لتناسب الزاي، لكن الوزن يبقى على الأصل (افتعَل)." },
+        { q: "6. وزن كلمة (قَاضٍ) هو:", a: ["فَاعِل", "فَاعٍ", "فَالٍ", "عَالٍ"], c: 1, f: "أصلها (قاضي)، حذفت الياء (لام الكلمة)، فيحذف ما يقابلها في الميزان فتصبح (فاعٍ)." },
+        
+        // الجموع
+        { q: "7. أي الكلمات التالية لا تجمع جمع مذكر سالماً؟", a: ["مسلم", "عامر", "رجل", "محمد"], c: 2, f: "كلمة (رجل) لا تجمع جمع مذكر سالم لأن شرطه أن يكون علماً أو صفة، ورجل اسم جنس جامد." },
+        { q: "8. كلمة (مساكين) تُعتبر:", a: ["جمع مذكر سالم", "جمع تكسير", "جمع مؤنث سالم", "ملحق بجمع المذكر"], c: 1, f: "لأن النون فيها أصلية (مفردها مسكين)، وتغيرت بنية المفرد، فهي جمع تكسير." },
+        { q: "9. الكلمات (أولو، عالمون، سنون، عشرون) تُعرب إعراب جمع المذكر السالم وتسمى:", a: ["جمع تكسير", "ملحق بجمع المذكر السالم", "أسماء خمسة", "ممنوع من الصرف"], c: 1, f: "لأنها فقدت بعض شروط الجمع لكنها تعامل معاملته." },
+        { q: "10. كلمة (أبيات) ومفردها (بيت)، نوع الجمع فيها:", a: ["جمع مؤنث سالم", "جمع مذكر سالم", "جمع تكسير", "اسم جمع"], c: 2, f: "التاء في (أبيات) أصلية موجودة في المفرد، لذا فهي جمع تكسير وليست جمع مؤنث." },
+        { q: "11. تجمع كلمة (امتحان) جمع مؤنث سالم (امتحانات) لأنها:", a: ["صفة لمذكر", "مصدر لفعل تجاوز ثلاثة أحرف", "اسم أعجمي", "مختومة بتاء"], c: 1, f: "مصادر الأفعال غير الثلاثية تجمع بالألف والتاء قياساً." },
+        { q: "12. سبب تسمية (جمع التكسير) بهذا الاسم:", a: ["لأنه يكسر القاعدة", "لأنه يكسر ويغير بنية الكلمة المفردة", "لأنه خاص بالأشياء المكسورة", "لأنه صعب النطق"], c: 1, f: "لأنه يغير ترتيب الحروف أو الحركات في المفرد (تكسير البنية)." },
+
+        // الأفعال (الصحيح والمعتل)
+        { q: "13. الفعل (أَكَلَ) يصنف على أنه فعل:", a: ["صحيح سالم", "صحيح مهموز", "معتل مثال", "معتل أجوف"], c: 1, f: "لأن أحد حروفه الأصلية همزة." },
+        { q: "14. الفعل (زَلْزَلَ) هو فعل:", a: ["مضاعف رباعي", "مضاعف ثلاثي", "سالم", "أجوف"], c: 0, f: "لأن فاءه ولامه الأولى من جنس، وعينه ولامه الثانية من جنس (تكرار)." },
+        { q: "15. الفعل (وَصَلَ) نوعه من حيث الاعتلال:", a: ["أجوف", "ناقص", "مثال", "لفيف"], c: 2, f: "لأن أول حروفه (فاء الفعل) حرف علة." },
+        { q: "16. الفعل (قَامَ) نوعه:", a: ["مثال", "أجوف", "ناقص", "صحيح"], c: 1, f: "لأن وسطه (عين الفعل) حرف علة." },
+        { q: "17. الفعل (وَعَى) الذي يحتوي حرفي علة مفترقين يسمى:", a: ["لفيف مقرون", "لفيف مفروق", "ناقص", "أجوف"], c: 1, f: "لأن فاءه ولامه حرفا علة وبينهما حرف صحيح (فرق بينهما)." },
+        { q: "18. الفعل (شَوَى) يسمى:", a: ["لفيف مقرون", "لفيف مفروق", "مثال", "صحيح"], c: 0, f: "لاقتران حرفي العلة في وسطه وآخره دون فاصل." },
+
+        // المجرد والمزيد
+        { q: "19. حروف الزيادة في اللغة العربية مجموعة في كلمة:", a: ["قطب جد", "سألتمونيها", "يرملون", "أبجد هوز"], c: 1, f: "كلمة (سألتمونيها) تجمع الحروف العشرة التي تزاد على الأفعال." },
+        { q: "20. الفعل (انْطَلَقَ) مزيد بـ:", a: ["حرف واحد (الهمزة)", "حرفين (الألف والنون)", "ثلاثة أحرف", "مجرد"], c: 1, f: "أصله (طلق) وزيدت عليه الألف والنون (وزن انفعل)." },
+        { q: "21. وزن الفعل (اسْتَخْرَجَ) هو:", a: ["افْتَعَلَ", "اسْتَفْعَلَ", "افْعَوْعَلَ", "تَفَاعَلَ"], c: 1, f: "مزيد بثلاثة أحرف (أ، س، ت) في أوله." },
+        { q: "22. الفعل (احْمَرَّ) وزنه:", a: ["افْعَلَّ", "افْعَالَّ", "افْتَعَلَ", "انْفَعَلَ"], c: 0, f: "مزيد بالهمزة وتضعيف اللام (احْمَرَّ - افْعَلَّ)." },
+        { q: "23. الفعل (تَدَحْرَجَ) هو فعل:", a: ["ثلاثي مزيد بحرفين", "رباعي مزيد بحرف (التاء)", "خماسي مجرد", "رباعي مجرد"], c: 1, f: "أصله الرباعي (دحرج) وزيدت عليه التاء في أوله." },
+        { q: "24. وزن الفعل (اغْدَوْدَنَ) هو:", a: ["افْعَلَلَ", "افْعَوْعَلَ", "افْعَوَّلَ", "تَفَعْلَل"], c: 1, f: "وهو من أوزان الثلاثي المزيد بثلاثة أحرف (نادر الاستخدام)." },
+        { q: "25. الفعل (عَلَّمَ) بتشديد اللام، يعتبر:", a: ["مجرد ثلاثي", "ثلاثي مزيد بحرف (التضعيف)", "رباعي مجرد", "ثلاثي مزيد بحرفين"], c: 1, f: "أصله (علم) وزيد بتضعيف العين (فعّل)." }
+    ];
+
+    const container = document.getElementById('quiz-container');
+    const scoreSpan = document.getElementById('score');
+    let score = 0;
+
+    quizData.forEach((item, index) => {
+        const box = document.createElement('div');
+        box.className = 'question-box';
+        
+        const text = document.createElement('div');
+        text.className = 'question-text';
+        text.innerText = item.q;
+        box.appendChild(text);
+
+        const optionsDiv = document.createElement('div');
+        optionsDiv.className = 'options-grid';
+
+        const feedback = document.createElement('div');
+        feedback.className = 'feedback';
+        feedback.innerText = "💡 " + item.f;
+
+        item.a.forEach((opt, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => {
+                if(box.getAttribute('data-answered')) return;
+                box.setAttribute('data-answered', 'true');
+                
+                if(i === item.c) {
+                    btn.classList.add('correct');
+                    score++;
+                    scoreSpan.innerText = score;
+                } else {
+                    btn.classList.add('incorrect');
+                    optionsDiv.children[item.c].classList.add('correct');
+                }
+                feedback.style.display = 'block';
+            };
+            optionsDiv.appendChild(btn);
+        });
+
+        box.appendChild(optionsDiv);
+        box.appendChild(feedback);
+        container.appendChild(box);
+    });
+</script>
+
+</body>
+</html>
